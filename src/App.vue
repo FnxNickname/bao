@@ -1,20 +1,28 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { demanderCapteurs, ecouterCouche, ecouterSecousses } from './gestes'
+import { demanderCapteurs, ecouterBercements, ecouterCouche, ecouterSecousses } from './gestes'
 
 // ponytail: les deux tapes sur la coque sont simulées par un double tap à l'écran,
 // à remplacer par la détection accéléromètre une fois le spike validé sur l'iPhone.
 const DELAI_DOUBLE_TAP = 400 // ms
 
+// objectif : nombre de secousses / secondes serrées / balancements pour réussir le geste.
 const EMOTIONS = {
-  colere: { nom: 'Colère', visage: '😠', couleur: '#f4a7b0', parole: 'Serre-moi fort et secoue-moi : on chasse ta colère !' },
-  peur: { nom: 'Peur', visage: '😨', couleur: '#fbe3a1', parole: 'Serre-moi fort, je suis là.' },
-  tristesse: { nom: 'Tristesse', visage: '😢', couleur: '#a8c4ff', parole: 'Berce-moi doucement, ça apaise.' },
-  joie: { nom: 'Joie', visage: '😄', couleur: '#b5e8c9', parole: 'Super !' },
+  colere: {
+    nom: 'Colère', visage: '😠', couleur: '#f4a7b0', objectif: 3,
+    parole: 'Serre-moi fort et secoue-moi : on chasse ta colère !', bravo: 'Bravo ! Ta colère est partie.',
+  },
+  peur: {
+    nom: 'Peur', visage: '😨', couleur: '#fbe3a1', objectif: 3,
+    parole: 'Serre-moi fort, je suis là.', bravo: 'Je suis là. Tout va bien, maintenant.',
+  },
+  tristesse: {
+    nom: 'Tristesse', visage: '😢', couleur: '#a8c4ff', objectif: 4,
+    parole: 'Berce-moi doucement, ça apaise.', bravo: "Merci, c'est tout doux. Ça va mieux.",
+  },
+  joie: { nom: 'Joie', visage: '😄', couleur: '#b5e8c9', objectif: 0, parole: 'Super !', bravo: '' },
 }
 type Emotion = keyof typeof EMOTIONS
-
-const SECOUSSES_COLERE = 3
 
 const etat = ref<'sommeil' | 'accueil' | Emotion>('sommeil')
 const emotion = computed(() => (etat.value in EMOTIONS ? EMOTIONS[etat.value as Emotion] : null))
@@ -30,12 +38,12 @@ function appui(e: PointerEvent, pose: boolean) {
   serre.value = appuis.size > 0
 }
 
-const secousses = ref(0)
+const progres = ref(0)
 const reussi = ref(false)
 const DUREE_BRAVO = 4000 // ms d'affichage du message « Bravo »
 const bravoVisible = ref(false)
 let minuterieBravo: ReturnType<typeof setTimeout> | undefined
-let arreterSecousses = () => {}
+let arreterGeste = () => {}
 
 // iOS n'autorise le son qu'après un geste ; une fois `voix` lancé dans un geste,
 // les lectures suivantes du même élément passent aussi (ex. « Bravo » après les secousses).
@@ -57,13 +65,13 @@ function tap() {
 // ponytail: aucune exception tant que la cohérence cardiaque n'existe pas (ne pas dormir pendant l'exercice).
 ecouterCouche(() => {
   if (etat.value === 'sommeil') return
-  arreterSecousses()
+  arreterGeste()
   etat.value = 'sommeil'
   dire('bonne-nuit')
 })
 
 function demanderEmotion() {
-  arreterSecousses()
+  arreterGeste()
   etat.value = 'accueil'
   dire('bonjour')
 }
@@ -71,25 +79,45 @@ function demanderEmotion() {
 function choisir(e: Emotion) {
   etat.value = e
   dire(e)
-  if (e === 'colere') commencerColere()
-}
-
-// Colère : serrer BAO (appui maintenu) et le secouer. Une secousse sans serrer ne compte pas.
-function commencerColere() {
-  secousses.value = 0
+  progres.value = 0
   reussi.value = false
   bravoVisible.value = false
-  arreterSecousses = ecouterSecousses(() => {
-    if (!serre.value || reussi.value) return
-    if (++secousses.value < SECOUSSES_COLERE) return
-    reussi.value = true
-    arreterSecousses()
-    dire('colere-bravo')
-    bravoVisible.value = true
-    clearTimeout(minuterieBravo)
-    minuterieBravo = setTimeout(() => (bravoVisible.value = false), DUREE_BRAVO)
-  })
+  arreterGeste = GESTES[e]()
 }
+
+// Un pas de plus vers le geste réussi ; à l'objectif, BAO félicite l'enfant.
+function avancer() {
+  if (reussi.value || ++progres.value < emotion.value!.objectif) return
+  reussi.value = true
+  arreterGeste()
+  dire(`${etat.value}-bravo`)
+  bravoVisible.value = true
+  clearTimeout(minuterieBravo)
+  minuterieBravo = setTimeout(() => (bravoVisible.value = false), DUREE_BRAVO)
+}
+
+// Chaque geste démarre son écoute et renvoie la fonction pour l'arrêter.
+// ponytail: la cohérence cardiaque devra suivre chaque émotion (US-07), pas encore faite.
+const GESTES: Record<Emotion, () => () => void> = {
+  // Colère : serrer (appui maintenu) et secouer. Une secousse sans serrer ne compte pas.
+  colere: () => ecouterSecousses(() => serre.value && avancer()),
+  // Peur : serrer fort = garder l'appui 1 s par point. Relâcher remet à zéro.
+  peur: () => {
+    const chrono = setInterval(() => (serre.value ? avancer() : (progres.value = 0)), 1000)
+    return () => clearInterval(chrono)
+  },
+  // Tristesse : bercer BAO de gauche à droite.
+  tristesse: () => ecouterBercements(avancer),
+  // Joie : BAO dit « Super ! », rien à faire.
+  joie: () => () => {},
+}
+
+const consigne = computed(() => {
+  if (etat.value === 'colere') return serre.value ? 'Secoue-moi !' : 'Garde le doigt sur moi…'
+  if (etat.value === 'peur') return serre.value ? 'Serre encore…' : 'Garde le doigt sur moi…'
+  if (etat.value === 'tristesse') return 'Berce-moi doucement…'
+  return ''
+})
 </script>
 
 <template>
@@ -118,14 +146,14 @@ function commencerColere() {
     <button v-if="emotion" type="button" class="retour" aria-label="Retour" @click="demanderEmotion">←</button>
 
     <Transition name="fondu">
-      <p v-if="bravoVisible && emotion" class="parole">« Bravo ! Ta colère est partie. »</p>
+      <p v-if="bravoVisible && emotion" class="parole">« {{ emotion.bravo }} »</p>
     </Transition>
     <template v-if="emotion && !reussi">
       <p class="parole">« {{ emotion.parole }} »</p>
-      <p v-if="etat === 'colere'" class="consigne">
-        {{ serre ? 'Secoue-moi !' : 'Garde le doigt sur moi…' }}
+      <p v-if="emotion.objectif" class="consigne">
+        {{ consigne }}
         <span class="points">
-          <span v-for="i in SECOUSSES_COLERE" :key="i" :class="{ fait: i <= secousses }" />
+          <span v-for="i in emotion.objectif" :key="i" :class="{ fait: i <= progres }" />
         </span>
       </p>
     </template>

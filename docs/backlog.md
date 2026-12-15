@@ -12,7 +12,8 @@ Chaque tâche est vérifiée par Pierre avant commit + push sur `main` (= mise e
 | 4a | US : choisir son émotion — 4 boutons visage + couleur, lance la branche (couleur, visage, phrase) | ✅ |
 | 7a | Colère : serrer (appui maintenu, option A) + secouer ×3 → « Bravo ! Ta colère est partie. » | ✅ |
 | 4b | Émotions en grand (1/4 d'écran chacune), bouton retour, zone visible réduite (coque) | ✅ |
-| 9a | Endormir BAO : le coucher écran contre la table 2 s → « Je vais dormir. Bonne nuit ! » | ✅ en revue |
+| 9a | Endormir BAO : le coucher écran contre la table 2 s → « Je vais dormir. Bonne nuit ! » | ✅ |
+| 7c | Peur (appui maintenu 3 s), tristesse (4 balancements), joie (« Super ! ») | ✅ en revue |
 | 7b | Serrage réel : module ESP32 + capteur de force, vu comme clavier Bluetooth (option B) | plus tard |
 | 2b | Spike : détection des deux tapes sur la coque (accéléromètre) | à faire |
 | 3 | Scène BAO : lumière plein écran, texte, voix (`speechSynthesis`), wake lock | à faire |

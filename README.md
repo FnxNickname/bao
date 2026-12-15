@@ -14,6 +14,7 @@ un exercice de cohérence cardiaque.
 - [Architecture](docs/architecture.md)
 - [Déploiement](docs/deploiement.md)
 - [Backlog](docs/backlog.md)
+- [User stories (PO)](docs/user-stories.md)
 
 ## Dev
 

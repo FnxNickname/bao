@@ -1,5 +1,17 @@
 // Vérification rapide : node src/gestes.check.ts
-import { detecteurCouche, detecteurSecousse } from './gestes.ts'
+import { detecteurBercement, detecteurCouche, detecteurSecousse } from './gestes.ts'
+
+const estBalancement = detecteurBercement(15, 400)
+const bercement = [
+  estBalancement(0, 0), // première mesure
+  estBalancement(10, 100), // petit mouvement
+  estBalancement(20, 500), // 1er balancement
+  estBalancement(25, 600), // continue dans le même sens
+  estBalancement(5, 1000), // retour : 2e balancement
+  estBalancement(25, 1100), // trop rapide : c'est secouer
+  estBalancement(5, 1600), // de nouveau lent
+]
+if (bercement.join() !== 'false,false,true,false,true,false,true') throw new Error(`bercement : ${bercement}`)
 
 const estCouche = detecteurCouche(2000, 150)
 const couche = [
