@@ -1,0 +1,19 @@
+# Backlog
+
+Chaque tâche est vérifiée par Pierre avant commit + push sur `main` (= mise en prod).
+
+| # | Tâche | Statut |
+|---|---|---|
+| 0 | Analyse + documentation | ✅ en revue |
+| 1 | Squelette Vite + Vue 3 + TS + PrimeVue + PWA (manifest, icônes, SW) | à faire |
+| 2 | Déploiement : DNS, nginx, HTTPS, GitHub Actions → prod à chaque push | à faire |
+| 3 | Scène BAO : lumière plein écran, texte, voix (`speechSynthesis`), wake lock | à faire |
+| 4 | Machine à états du parcours : sommeil → accueil → choix émotion | à faire |
+| 5 | Détection des gestes : appui maintenu, secousse, bercement + permission capteurs | à faire |
+| 6 | Écran de réglages caché : seuils réglables + signaux en direct | à faire |
+| 7 | Branches émotion : colère, peur, tristesse, joie | à faire |
+| 8 | Cohérence cardiaque 3 s / 3 s + « Bravo ! » | à faire |
+| 9 | Mise en sommeil (geste à valider) + sommeil auto | à faire |
+| 10 | Test sur l'iPhone SE dans la coque, calibration | à faire |
+
+Plus tard (hors v1) : lien parents (second écran), parcours 02 testeur, 04 démarrage.
