@@ -32,6 +32,9 @@ function appui(e: PointerEvent, pose: boolean) {
 
 const secousses = ref(0)
 const reussi = ref(false)
+const DUREE_BRAVO = 4000 // ms d'affichage du message « Bravo »
+const bravoVisible = ref(false)
+let minuterieBravo: ReturnType<typeof setTimeout> | undefined
 let arreterSecousses = () => {}
 
 // iOS n'autorise le son qu'après un geste ; une fois `voix` lancé dans un geste,
@@ -75,12 +78,16 @@ function choisir(e: Emotion) {
 function commencerColere() {
   secousses.value = 0
   reussi.value = false
+  bravoVisible.value = false
   arreterSecousses = ecouterSecousses(() => {
     if (!serre.value || reussi.value) return
     if (++secousses.value < SECOUSSES_COLERE) return
     reussi.value = true
     arreterSecousses()
     dire('colere-bravo')
+    bravoVisible.value = true
+    clearTimeout(minuterieBravo)
+    minuterieBravo = setTimeout(() => (bravoVisible.value = false), DUREE_BRAVO)
   })
 }
 </script>
@@ -104,14 +111,16 @@ function commencerColere() {
     </template>
 
     <div v-else class="bulbe" :style="emotion && !reussi && { '--lumiere': emotion.couleur }">
-      <span v-if="etat === 'sommeil'">Tape deux fois</span>
+      <span v-if="etat === 'sommeil'" class="dort">Tape deux fois<span class="zzz" aria-hidden="true">💤</span></span>
       <span v-else-if="emotion" class="visage">{{ reussi ? '😌' : emotion.visage }}</span>
     </div>
 
     <button v-if="emotion" type="button" class="retour" aria-label="Retour" @click="demanderEmotion">←</button>
 
-    <p v-if="reussi" class="parole">« Bravo ! Ta colère est partie. »</p>
-    <template v-else-if="emotion">
+    <Transition name="fondu">
+      <p v-if="bravoVisible && emotion" class="parole">« Bravo ! Ta colère est partie. »</p>
+    </Transition>
+    <template v-if="emotion && !reussi">
       <p class="parole">« {{ emotion.parole }} »</p>
       <p v-if="etat === 'colere'" class="consigne">
         {{ serre ? 'Secoue-moi !' : 'Garde le doigt sur moi…' }}
@@ -145,6 +154,10 @@ button { font-family: inherit; touch-action: none; }
   transition: background 1s, box-shadow 1s, transform .2s;
 }
 .serre .bulbe { transform: scale(.9); }
+.dort { display: flex; flex-direction: column; align-items: center; gap: 2cqmin; }
+.zzz { font-size: 12cqmin; }
+.fondu-leave-active { transition: opacity 1s; }
+.fondu-leave-to { opacity: 0; }
 .sommeil .bulbe { transition-duration: 3s; } /* la lumière s'éteint doucement */
 main:not(.sommeil) .bulbe { background: var(--lumiere); box-shadow: 0 0 25cqmin var(--lumiere); }
 .bulbe .visage { font-size: 25cqmin; }
