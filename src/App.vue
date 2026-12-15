@@ -45,9 +45,10 @@ function tap() {
   const maintenant = Date.now()
   const double = maintenant - dernierTap < DELAI_DOUBLE_TAP
   dernierTap = double ? 0 : maintenant
-  if (!double || etat.value === 'accueil') return
-  // Sommeil → réveil. Pendant une émotion : retour à la question.
-  // ponytail: retour provisoire pour tester les 4 émotions, en attendant les gestes + cohérence cardiaque.
+  if (double && etat.value === 'sommeil') demanderEmotion()
+}
+
+function demanderEmotion() {
   arreterSecousses()
   etat.value = 'accueil'
   dire('bonjour')
@@ -79,25 +80,27 @@ function commencerColere() {
     :class="[etat, { serre, reussi }]" @click="tap"
     @pointerdown="appui($event, true)" @pointerup="appui($event, false)" @pointercancel="appui($event, false)"
   >
-    <div class="bulbe" :style="emotion && !reussi && { '--lumiere': emotion.couleur }">
-      <span v-if="etat === 'sommeil'">Tape deux fois</span>
-      <span v-else-if="emotion" class="visage">{{ reussi ? '😌' : emotion.visage }}</span>
-    </div>
-
     <template v-if="etat === 'accueil'">
-      <p class="parole">« Bonjour, quelle est ton émotion ? »</p>
       <div class="emotions">
         <button
           v-for="(e, cle) in EMOTIONS" :key="cle" type="button"
-          :style="{ background: e.couleur }" @click.stop="choisir(cle)"
+          :style="{ background: e.couleur }" @click="choisir(cle)"
         >
           <span class="visage" aria-hidden="true">{{ e.visage }}</span>
           {{ e.nom }}
         </button>
       </div>
+      <p class="question">Quelle est ton émotion ?</p>
     </template>
 
-    <p v-else-if="reussi" class="parole">« Bravo ! Ta colère est partie. »</p>
+    <div v-else class="bulbe" :style="emotion && !reussi && { '--lumiere': emotion.couleur }">
+      <span v-if="etat === 'sommeil'">Tape deux fois</span>
+      <span v-else-if="emotion" class="visage">{{ reussi ? '😌' : emotion.visage }}</span>
+    </div>
+
+    <button v-if="emotion" type="button" class="retour" aria-label="Retour" @click="demanderEmotion">←</button>
+
+    <p v-if="reussi" class="parole">« Bravo ! Ta colère est partie. »</p>
     <template v-else-if="emotion">
       <p class="parole">« {{ emotion.parole }} »</p>
       <p v-if="etat === 'colere'" class="consigne">
@@ -111,33 +114,50 @@ function commencerColere() {
 </template>
 
 <style>
-html, body, #app { margin: 0; height: 100%; background: #1a1630; }
+/* Zone visible à travers la coque : le reste de l'écran est masqué (noir).
+   ponytail: hauteur/position à mesurer sur la coque réelle. */
+:root { --hauteur-visible: 70%; }
+html, body, #app { margin: 0; height: 100%; background: #000; }
+#app { display: flex; align-items: center; }
 main {
-  height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 1.5rem; font-family: system-ui, sans-serif; color: #fff; user-select: none; -webkit-user-select: none;
+  position: relative; width: 100%; height: var(--hauteur-visible); overflow: hidden; background: #1a1630;
+  container-type: size; /* les tailles en cqmin suivent la zone visible, pas l'écran */
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 5cqmin; font-family: system-ui, sans-serif; color: #fff; user-select: none; -webkit-user-select: none;
   touch-action: none;
 }
+button { font-family: inherit; touch-action: none; }
 .bulbe {
   --lumiere: #a78bfa;
-  width: 55vmin; height: 55vmin; border-radius: 50%; background: #3b3366;
+  width: 55cqmin; height: 55cqmin; border-radius: 50%; background: #3b3366;
   display: flex; align-items: center; justify-content: center; text-align: center;
   font-size: 1.3rem; color: #ffffff99;
-  transition: background 1s, box-shadow 1s, width .5s, height .5s, transform .2s;
+  transition: background 1s, box-shadow 1s, transform .2s;
 }
 .serre .bulbe { transform: scale(.9); }
-main:not(.sommeil) .bulbe { background: var(--lumiere); box-shadow: 0 0 25vmin var(--lumiere); }
-.accueil .bulbe { width: 30vmin; height: 30vmin; }
-.bulbe .visage { font-size: 25vmin; }
+main:not(.sommeil) .bulbe { background: var(--lumiere); box-shadow: 0 0 25cqmin var(--lumiere); }
+.bulbe .visage { font-size: 25cqmin; }
 .parole { font-size: 1.5rem; text-align: center; padding: 0 1.5rem; margin: 0; }
 .consigne { display: flex; flex-direction: column; align-items: center; gap: .8rem; margin: 0; opacity: .8; font-size: 1.2rem; }
 .points { display: flex; gap: .8rem; }
 .points span { width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid #fff; transition: background .2s; }
 .points .fait { background: #fff; }
-.emotions { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: min(90vw, 26rem); }
+
+/* Choix de l'émotion : 4 quarts de la zone visible */
+.emotions { position: absolute; inset: 0; display: grid; grid-template: 1fr 1fr / 1fr 1fr; }
 .emotions button {
-  display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: 1rem .5rem;
-  border: none; border-radius: 1.5rem; color: #1a1630; font: 600 1.2rem system-ui, sans-serif;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqmin;
+  border: none; color: #1a1630; font-size: 7cqmin; font-weight: 600;
 }
-.emotions button:active { transform: scale(.95); }
-.emotions .visage { font-size: 3rem; }
+.emotions button:active { filter: brightness(.9); }
+.emotions .visage { font-size: 22cqmin; line-height: 1; }
+.question {
+  position: relative; pointer-events: none; margin: 0; padding: .6em 1.2em; border-radius: 99px;
+  background: #1a1630e6; font-size: 5cqmin; font-weight: 600;
+}
+
+.retour {
+  position: absolute; top: 4cqmin; left: 4cqmin; width: 14cqmin; height: 14cqmin; border-radius: 50%;
+  border: none; background: #ffffff22; color: #fff; font-size: 7cqmin;
+}
 </style>

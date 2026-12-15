@@ -10,7 +10,8 @@ Chaque tâche est vérifiée par Pierre avant commit + push sur `main` (= mise e
 | 2 | Déploiement : Caddy, HTTPS, GitHub Actions → prod à chaque push | ✅ |
 | 2a | Réveil par deux tapes, simulé par un double tap écran (« Tape deux fois » dans la bulle) → voix | ✅ |
 | 4a | US : choisir son émotion — 4 boutons visage + couleur, lance la branche (couleur, visage, phrase) | ✅ |
-| 7a | Colère : serrer (appui maintenu, option A) + secouer ×3 → « Bravo ! Ta colère est partie. » | ✅ en revue |
+| 7a | Colère : serrer (appui maintenu, option A) + secouer ×3 → « Bravo ! Ta colère est partie. » | ✅ |
+| 4b | Émotions en grand (1/4 d'écran chacune), bouton retour, zone visible réduite (coque) | ✅ en revue |
 | 7b | Serrage réel : module ESP32 + capteur de force, vu comme clavier Bluetooth (option B) | plus tard |
 | 2b | Spike : détection des deux tapes sur la coque (accéléromètre) | à faire |
 | 3 | Scène BAO : lumière plein écran, texte, voix (`speechSynthesis`), wake lock | à faire |
