@@ -24,5 +24,6 @@ Chaque tâche est vérifiée par Pierre avant commit + push sur `main` (= mise e
 | 8 | Cohérence cardiaque 3 s / 3 s + « Bravo ! » | à faire |
 | 9 | Mise en sommeil (geste à valider) + sommeil auto | à faire |
 | 10 | Test sur l'iPhone SE dans la coque, calibration | à faire |
+| 11 | US-14 : exposer le dashboard sur `/dashboard` avec le certificat du site | ✅ code local ; déploiement après revue/confirmation |
 
 Plus tard (hors v1) : lien parents (second écran), parcours 02 testeur, 04 démarrage.

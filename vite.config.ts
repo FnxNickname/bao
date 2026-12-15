@@ -5,6 +5,14 @@ import basicSsl from '@vitejs/plugin-basic-ssl'
 
 // `npm run dev:mobile` : HTTPS (certificat auto-signé) pour tester les capteurs sur l'iPhone.
 export default defineConfig(({ mode }) => ({
+  build: {
+    rolldownOptions: {
+      input: {
+        app: 'index.html',
+        dashboard: 'dashboard/index.html',
+      },
+    },
+  },
   plugins: [
     vue(),
     mode === 'mobile' && basicSsl(),

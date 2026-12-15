@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { demanderCapteurs, ecouterBercements, ecouterCouche, ecouterSecousses } from './gestes'
+import { enregistrer } from './bao-dashboard/src/telemetrie'
 
 // ponytail: les deux tapes sur la coque sont simulées par un double tap à l'écran,
 // à remplacer par la détection accéléromètre une fois le spike validé sur l'iPhone.
@@ -99,7 +100,18 @@ function choisir(e: Emotion) {
 
 // Un pas de plus vers le geste réussi ; à l'objectif, BAO félicite l'enfant.
 function avancer() {
-  if (reussi.value || ++progres.value < emotion.value!.objectif) return
+  if (reussi.value || !emotion.value) return
+  const prochaineEtape = progres.value + 1
+  if (new URLSearchParams(location.search).get('testeur') === '1') {
+    const detail = `Progression ${prochaineEtape}/${emotion.value.objectif}`
+    if (etat.value === 'tristesse') enregistrer('bercer', 'parcours', detail)
+    if (etat.value === 'peur') enregistrer('serrer', 'parcours', detail)
+    if (etat.value === 'colere') {
+      enregistrer('secouer', 'parcours', `${detail} · appui actif`)
+      enregistrer('serrer', 'parcours', `${detail} · appui maintenu`)
+    }
+  }
+  if (++progres.value < emotion.value.objectif) return
   reussi.value = true
   arreterGeste()
   dire(`${etat.value}-bravo`)

@@ -19,6 +19,7 @@ Si le build échoue, rien n'est déployé. Suivi : onglet *Actions* du repo ou `
   `/etc/caddy/Caddyfile` importe `/etc/caddy/sites/*.caddy`.
 - Site BAO : `/etc/caddy/sites/bao.caddy` → fichiers statiques de `/srv/bao/www`
   (propriétaire `deploy`). `sw.js` et `index.html` en `no-cache`, `/assets/*` en cache long.
+- Le build produit aussi `dist/dashboard/index.html` : l'URL `/dashboard` sert le dashboard avec le certificat public du domaine, sans certificat local auto-signé.
 - Après modification : `sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy`.
 
 ## Secrets GitHub
