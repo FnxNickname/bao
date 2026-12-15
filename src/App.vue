@@ -45,14 +45,18 @@ let arreterGeste = () => {}
 // iOS n'autorise le son qu'après un geste ; une fois `voix` lancé dans un geste,
 // les lectures suivantes du même élément passent aussi (ex. « Bravo » après les secousses).
 function dire(fichier: string) {
-  const src = `/voix/${fichier}.mp3`
-  if (!voix.src.endsWith(src)) voix.src = src
-  voix.currentTime = 0 // relancer depuis le début si on retape
+  voix.src = `/voix/${fichier}.mp3` // réassigner relance depuis le début, même fichier compris
   voix.play()
 }
 
 // Joie : toucher la bulle fait redire « Super ! » autant de fois qu'on veut.
+// Sur iPhone on réagit au touchend (le clic n'arrive pas toujours)  ; preventDefault évite le double déclenchement.
 const sauts = ref(0)
+function toucherBulleTactile(e: TouchEvent) {
+  if (etat.value !== 'joie') return // ailleurs (ex. réveil par double tap) le clic doit passer
+  e.preventDefault()
+  toucherBulle()
+}
 function toucherBulle() {
   if (etat.value !== 'joie') return
   sauts.value++
@@ -147,7 +151,7 @@ const consigne = computed(() => {
       <p class="question">Quelle est ton émotion ?</p>
     </template>
 
-    <div v-else class="bulbe" :style="emotion && !reussi && { '--lumiere': emotion.couleur }" @click="toucherBulle">
+    <div v-else class="bulbe" :style="emotion && !reussi && { '--lumiere': emotion.couleur }" @click="toucherBulle" @touchend="toucherBulleTactile">
       <span v-if="etat === 'sommeil'" class="dort">Tape deux fois<span class="zzz" aria-hidden="true">💤</span></span>
       <span v-else-if="emotion" :key="sauts" class="visage" :class="{ saute: sauts }">{{ reussi ? '😌' : emotion.visage }}</span>
     </div>
