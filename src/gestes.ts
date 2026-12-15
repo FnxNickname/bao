@@ -28,35 +28,47 @@ export function detecteurCouche(duree = DUREE_COUCHE, inclinaison = INCLINAISON_
   }
 }
 
-export const AMPLITUDE_BERCEMENT = 15 // ° d'inclinaison minimum entre deux balancements
+export const AMPLITUDE_BERCEMENT = 2 // m/s² de gravité entre deux balancements (≈ 12° d'inclinaison)
 export const PAUSE_BERCEMENT = 400 // ms : plus rapide, c'est secouer, pas bercer
 
-/** Compte les balancements : chaque changement de sens d'au moins `amplitude` degrés, pas trop rapide. */
+/** Compte les balancements : chaque changement de sens d'au moins `amplitude`, pas trop rapide. */
 export function detecteurBercement(amplitude = AMPLITUDE_BERCEMENT, pause = PAUSE_BERCEMENT) {
   let extreme: number | null = null
   let sens = 0
   let dernier = -Infinity
-  return (angle: number, t: number) => {
-    if (extreme === null) return (extreme = angle), false
-    if ((angle - extreme) * sens > 0) return (extreme = angle), false // continue dans le même sens
-    if (Math.abs(angle - extreme) < amplitude) return false // petit tremblement
-    sens = Math.sign(angle - extreme)
-    extreme = angle
+  return (valeur: number, t: number) => {
+    if (extreme === null) return (extreme = valeur), false
+    if ((valeur - extreme) * sens > 0) return (extreme = valeur), false // continue dans le même sens
+    if (Math.abs(valeur - extreme) < amplitude) return false // petit tremblement
+    sens = Math.sign(valeur - extreme)
+    extreme = valeur
     const assezLent = t - dernier >= pause
     dernier = t
     return assezLent
   }
 }
 
-/** Appelle `surBalancement` à chaque balancement gauche/droite.
- *  ponytail: axe gamma (roulis) seulement ; à vérifier selon comment l'enfant tient la coque. */
+/** Appelle `surBalancement` à chaque balancement.
+ *  On suit la gravité sur les deux axes de l'écran (x et y) : ça marche que BAO soit tenu
+ *  debout ou couché dans les bras, sans le blocage des angles quand le téléphone est vertical. */
 export function ecouterBercements(surBalancement: () => void) {
-  const estBalancement = detecteurBercement()
-  const ecoute = (e: DeviceOrientationEvent) => {
-    if (e.gamma !== null && estBalancement(e.gamma, e.timeStamp)) surBalancement()
+  const surX = detecteurBercement()
+  const surY = detecteurBercement()
+  let lisse: { x: number; y: number } | null = null
+  let dernier = -Infinity
+  const ecoute = (e: DeviceMotionEvent) => {
+    const g = e.accelerationIncludingGravity
+    if (g?.x == null || g.y == null) return
+    // lissage : on garde le mouvement lent, on enlève les tremblements de la main
+    lisse = lisse ? { x: 0.8 * lisse.x + 0.2 * g.x, y: 0.8 * lisse.y + 0.2 * g.y } : { x: g.x, y: g.y }
+    const { x: lisseX, y: lisseY } = lisse
+    const balance = surX(lisseX, e.timeStamp) || surY(lisseY, e.timeStamp)
+    if (!balance || e.timeStamp - dernier < PAUSE_BERCEMENT) return
+    dernier = e.timeStamp
+    surBalancement()
   }
-  addEventListener('deviceorientation', ecoute)
-  return () => removeEventListener('deviceorientation', ecoute)
+  addEventListener('devicemotion', ecoute)
+  return () => removeEventListener('devicemotion', ecoute)
 }
 
 type AvecPermission = { requestPermission?: () => Promise<string> }

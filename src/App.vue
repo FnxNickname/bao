@@ -30,13 +30,10 @@ const voix = new Audio()
 let dernierTap = 0
 
 // Serrer = garder un ou plusieurs doigts sur l'écran (pas de capteur de pression sur l'iPhone).
-const appuis = new Set<number>()
+// Événements tactiles plutôt que pointeurs : iOS annule le pointeur (pointercancel) sur un appui long.
 const serre = ref(false)
-function appui(e: PointerEvent, pose: boolean) {
-  if (pose) appuis.add(e.pointerId)
-  else appuis.delete(e.pointerId)
-  serre.value = appuis.size > 0
-}
+const toucher = (e: TouchEvent) => (serre.value = e.touches.length > 0)
+const souris = (e: PointerEvent, pose: boolean) => e.pointerType === 'mouse' && (serre.value = pose) // test sur PC
 
 const progres = ref(0)
 const reussi = ref(false)
@@ -48,8 +45,18 @@ let arreterGeste = () => {}
 // iOS n'autorise le son qu'après un geste ; une fois `voix` lancé dans un geste,
 // les lectures suivantes du même élément passent aussi (ex. « Bravo » après les secousses).
 function dire(fichier: string) {
-  voix.src = `/voix/${fichier}.mp3`
+  const src = `/voix/${fichier}.mp3`
+  if (!voix.src.endsWith(src)) voix.src = src
+  voix.currentTime = 0 // relancer depuis le début si on retape
   voix.play()
+}
+
+// Joie : toucher la bulle fait redire « Super ! » autant de fois qu'on veut.
+const sauts = ref(0)
+function toucherBulle() {
+  if (etat.value !== 'joie') return
+  sauts.value++
+  dire('joie')
 }
 
 function tap() {
@@ -80,6 +87,7 @@ function choisir(e: Emotion) {
   etat.value = e
   dire(e)
   progres.value = 0
+  sauts.value = 0
   reussi.value = false
   bravoVisible.value = false
   arreterGeste = GESTES[e]()
@@ -123,7 +131,8 @@ const consigne = computed(() => {
 <template>
   <main
     :class="[etat, { serre, reussi }]" @click="tap"
-    @pointerdown="appui($event, true)" @pointerup="appui($event, false)" @pointercancel="appui($event, false)"
+    @touchstart="toucher" @touchend="toucher" @touchcancel="toucher" @contextmenu.prevent
+    @pointerdown="souris($event, true)" @pointerup="souris($event, false)"
   >
     <template v-if="etat === 'accueil'">
       <div class="emotions">
@@ -138,9 +147,9 @@ const consigne = computed(() => {
       <p class="question">Quelle est ton émotion ?</p>
     </template>
 
-    <div v-else class="bulbe" :style="emotion && !reussi && { '--lumiere': emotion.couleur }">
+    <div v-else class="bulbe" :style="emotion && !reussi && { '--lumiere': emotion.couleur }" @click="toucherBulle">
       <span v-if="etat === 'sommeil'" class="dort">Tape deux fois<span class="zzz" aria-hidden="true">💤</span></span>
-      <span v-else-if="emotion" class="visage">{{ reussi ? '😌' : emotion.visage }}</span>
+      <span v-else-if="emotion" :key="sauts" class="visage" :class="{ saute: sauts }">{{ reussi ? '😌' : emotion.visage }}</span>
     </div>
 
     <button v-if="emotion" type="button" class="retour" aria-label="Retour" @click="demanderEmotion">←</button>
@@ -171,7 +180,7 @@ main {
   container-type: size; /* les tailles en cqmin suivent la zone visible, pas l'écran */
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 5cqmin; font-family: system-ui, sans-serif; color: #fff; user-select: none; -webkit-user-select: none;
-  touch-action: none;
+  touch-action: none; -webkit-touch-callout: none;
 }
 button { font-family: inherit; touch-action: none; }
 .bulbe {
@@ -183,6 +192,8 @@ button { font-family: inherit; touch-action: none; }
 }
 .serre .bulbe { transform: scale(.9); }
 .dort { display: flex; flex-direction: column; align-items: center; gap: 2cqmin; }
+.saute { animation: saut .4s; }
+@keyframes saut { 50% { transform: scale(1.25); } }
 .zzz { font-size: 12cqmin; }
 .fondu-leave-active { transition: opacity 1s; }
 .fondu-leave-to { opacity: 0; }
