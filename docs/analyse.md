@@ -39,7 +39,8 @@ Rythme 3 s / 3 s = rythme enfants 4-8 ans (D. O'Hare / Respirotec).
 ### Mise en sommeil
 
 Classique : deux tapes → « Je vais dormir. Bonne nuit ! », la lumière s'éteint.
-**Dans la poche : geste à définir.** Jamais pendant un exercice de respiration.
+**Dans la poche : coucher BAO écran contre la table pendant 2 s** (capteur d'orientation) —
+proposition implémentée, à valider par la PO. Jamais pendant un exercice de respiration.
 Option : sommeil automatique après N minutes sans interaction.
 
 ## 3. Faisabilité technique (iPhone SE + Safari / PWA)

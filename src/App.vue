@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { demanderCapteurs, ecouterSecousses } from './gestes'
+import { demanderCapteurs, ecouterCouche, ecouterSecousses } from './gestes'
 
 // ponytail: les deux tapes sur la coque sont simulées par un double tap à l'écran,
 // à remplacer par la détection accéléromètre une fois le spike validé sur l'iPhone.
@@ -45,8 +45,19 @@ function tap() {
   const maintenant = Date.now()
   const double = maintenant - dernierTap < DELAI_DOUBLE_TAP
   dernierTap = double ? 0 : maintenant
-  if (double && etat.value === 'sommeil') demanderEmotion()
+  if (!double || etat.value !== 'sommeil') return
+  demanderCapteurs() // dans le geste du réveil : exigé par iOS
+  demanderEmotion()
 }
+
+// Endormir : coucher BAO écran contre la table quelques secondes.
+// ponytail: aucune exception tant que la cohérence cardiaque n'existe pas (ne pas dormir pendant l'exercice).
+ecouterCouche(() => {
+  if (etat.value === 'sommeil') return
+  arreterSecousses()
+  etat.value = 'sommeil'
+  dire('bonne-nuit')
+})
 
 function demanderEmotion() {
   arreterSecousses()
@@ -64,7 +75,6 @@ function choisir(e: Emotion) {
 function commencerColere() {
   secousses.value = 0
   reussi.value = false
-  demanderCapteurs() // dans le clic sur « Colère » : exigé par iOS
   arreterSecousses = ecouterSecousses(() => {
     if (!serre.value || reussi.value) return
     if (++secousses.value < SECOUSSES_COLERE) return
@@ -135,6 +145,7 @@ button { font-family: inherit; touch-action: none; }
   transition: background 1s, box-shadow 1s, transform .2s;
 }
 .serre .bulbe { transform: scale(.9); }
+.sommeil .bulbe { transition-duration: 3s; } /* la lumière s'éteint doucement */
 main:not(.sommeil) .bulbe { background: var(--lumiere); box-shadow: 0 0 25cqmin var(--lumiere); }
 .bulbe .visage { font-size: 25cqmin; }
 .parole { font-size: 1.5rem; text-align: center; padding: 0 1.5rem; margin: 0; }
