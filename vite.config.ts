@@ -1,10 +1,13 @@
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import basicSsl from '@vitejs/plugin-basic-ssl'
 
-export default defineConfig({
+// `npm run dev:mobile` : HTTPS (certificat auto-signé) pour tester les capteurs sur l'iPhone.
+export default defineConfig(({ mode }) => ({
   plugins: [
     vue(),
+    mode === 'mobile' && basicSsl(),
     VitePWA({
       registerType: 'autoUpdate',
       workbox: { globPatterns: ['**/*.{js,css,html,png,mp3}'] },
@@ -23,4 +26,4 @@ export default defineConfig({
       },
     }),
   ],
-})
+}))

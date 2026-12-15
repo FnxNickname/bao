@@ -22,5 +22,6 @@ npm install
 npm run dev
 ```
 
-Les capteurs (secousse, bercement) nécessitent HTTPS et un vrai téléphone : tester sur la prod
-ou via `npm run dev -- --host` derrière un tunnel HTTPS.
+Les capteurs (secousse, bercement) nécessitent HTTPS et un vrai téléphone :
+`npm run dev:mobile` puis ouvrir `https://<ip-du-pc>:5173` sur l'iPhone (même Wi-Fi),
+accepter l'avertissement de certificat.

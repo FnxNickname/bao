@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { demanderCapteurs, ecouterSecousses } from './gestes'
 
 // ponytail: les deux tapes sur la coque sont simulées par un double tap à l'écran,
 // à remplacer par la détection accéléromètre une fois le spike validé sur l'iPhone.
@@ -13,12 +14,28 @@ const EMOTIONS = {
 }
 type Emotion = keyof typeof EMOTIONS
 
+const SECOUSSES_COLERE = 3
+
 const etat = ref<'sommeil' | 'accueil' | Emotion>('sommeil')
 const emotion = computed(() => (etat.value in EMOTIONS ? EMOTIONS[etat.value as Emotion] : null))
 const voix = new Audio()
 let dernierTap = 0
 
-// Toujours appelé dans un geste utilisateur : autorisé par iOS.
+// Serrer = garder un ou plusieurs doigts sur l'écran (pas de capteur de pression sur l'iPhone).
+const appuis = new Set<number>()
+const serre = ref(false)
+function appui(e: PointerEvent, pose: boolean) {
+  if (pose) appuis.add(e.pointerId)
+  else appuis.delete(e.pointerId)
+  serre.value = appuis.size > 0
+}
+
+const secousses = ref(0)
+const reussi = ref(false)
+let arreterSecousses = () => {}
+
+// iOS n'autorise le son qu'après un geste ; une fois `voix` lancé dans un geste,
+// les lectures suivantes du même élément passent aussi (ex. « Bravo » après les secousses).
 function dire(fichier: string) {
   voix.src = `/voix/${fichier}.mp3`
   voix.play()
@@ -31,6 +48,7 @@ function tap() {
   if (!double || etat.value === 'accueil') return
   // Sommeil → réveil. Pendant une émotion : retour à la question.
   // ponytail: retour provisoire pour tester les 4 émotions, en attendant les gestes + cohérence cardiaque.
+  arreterSecousses()
   etat.value = 'accueil'
   dire('bonjour')
 }
@@ -38,14 +56,32 @@ function tap() {
 function choisir(e: Emotion) {
   etat.value = e
   dire(e)
+  if (e === 'colere') commencerColere()
+}
+
+// Colère : serrer BAO (appui maintenu) et le secouer. Une secousse sans serrer ne compte pas.
+function commencerColere() {
+  secousses.value = 0
+  reussi.value = false
+  demanderCapteurs() // dans le clic sur « Colère » : exigé par iOS
+  arreterSecousses = ecouterSecousses(() => {
+    if (!serre.value || reussi.value) return
+    if (++secousses.value < SECOUSSES_COLERE) return
+    reussi.value = true
+    arreterSecousses()
+    dire('colere-bravo')
+  })
 }
 </script>
 
 <template>
-  <main :class="etat" @click="tap">
-    <div class="bulbe" :style="emotion && { '--lumiere': emotion.couleur }">
+  <main
+    :class="[etat, { serre, reussi }]" @click="tap"
+    @pointerdown="appui($event, true)" @pointerup="appui($event, false)" @pointercancel="appui($event, false)"
+  >
+    <div class="bulbe" :style="emotion && !reussi && { '--lumiere': emotion.couleur }">
       <span v-if="etat === 'sommeil'">Tape deux fois</span>
-      <span v-else-if="emotion" class="visage">{{ emotion.visage }}</span>
+      <span v-else-if="emotion" class="visage">{{ reussi ? '😌' : emotion.visage }}</span>
     </div>
 
     <template v-if="etat === 'accueil'">
@@ -61,7 +97,16 @@ function choisir(e: Emotion) {
       </div>
     </template>
 
-    <p v-else-if="emotion" class="parole">« {{ emotion.parole }} »</p>
+    <p v-else-if="reussi" class="parole">« Bravo ! Ta colère est partie. »</p>
+    <template v-else-if="emotion">
+      <p class="parole">« {{ emotion.parole }} »</p>
+      <p v-if="etat === 'colere'" class="consigne">
+        {{ serre ? 'Secoue-moi !' : 'Garde le doigt sur moi…' }}
+        <span class="points">
+          <span v-for="i in SECOUSSES_COLERE" :key="i" :class="{ fait: i <= secousses }" />
+        </span>
+      </p>
+    </template>
   </main>
 </template>
 
@@ -77,12 +122,17 @@ main {
   width: 55vmin; height: 55vmin; border-radius: 50%; background: #3b3366;
   display: flex; align-items: center; justify-content: center; text-align: center;
   font-size: 1.3rem; color: #ffffff99;
-  transition: background 1s, box-shadow 1s, width .5s, height .5s;
+  transition: background 1s, box-shadow 1s, width .5s, height .5s, transform .2s;
 }
+.serre .bulbe { transform: scale(.9); }
 main:not(.sommeil) .bulbe { background: var(--lumiere); box-shadow: 0 0 25vmin var(--lumiere); }
 .accueil .bulbe { width: 30vmin; height: 30vmin; }
 .bulbe .visage { font-size: 25vmin; }
 .parole { font-size: 1.5rem; text-align: center; padding: 0 1.5rem; margin: 0; }
+.consigne { display: flex; flex-direction: column; align-items: center; gap: .8rem; margin: 0; opacity: .8; font-size: 1.2rem; }
+.points { display: flex; gap: .8rem; }
+.points span { width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid #fff; transition: background .2s; }
+.points .fait { background: #fff; }
 .emotions { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: min(90vw, 26rem); }
 .emotions button {
   display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: 1rem .5rem;
