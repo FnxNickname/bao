@@ -1,31 +1,67 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 // ponytail: les deux tapes sur la coque sont simulées par un double tap à l'écran,
 // à remplacer par la détection accéléromètre une fois le spike validé sur l'iPhone.
 const DELAI_DOUBLE_TAP = 400 // ms
 
-const reveille = ref(false)
-const voix = new Audio('/voix/bonjour.mp3')
+const EMOTIONS = {
+  colere: { nom: 'Colère', visage: '😠', couleur: '#f4a7b0', parole: 'Serre-moi fort et secoue-moi : on chasse ta colère !' },
+  peur: { nom: 'Peur', visage: '😨', couleur: '#fbe3a1', parole: 'Serre-moi fort, je suis là.' },
+  tristesse: { nom: 'Tristesse', visage: '😢', couleur: '#a8c4ff', parole: 'Berce-moi doucement, ça apaise.' },
+  joie: { nom: 'Joie', visage: '😄', couleur: '#b5e8c9', parole: 'Super !' },
+}
+type Emotion = keyof typeof EMOTIONS
+
+const etat = ref<'sommeil' | 'accueil' | Emotion>('sommeil')
+const emotion = computed(() => (etat.value in EMOTIONS ? EMOTIONS[etat.value as Emotion] : null))
+const voix = new Audio()
 let dernierTap = 0
+
+// Toujours appelé dans un geste utilisateur : autorisé par iOS.
+function dire(fichier: string) {
+  voix.src = `/voix/${fichier}.mp3`
+  voix.play()
+}
 
 function tap() {
   const maintenant = Date.now()
   const double = maintenant - dernierTap < DELAI_DOUBLE_TAP
   dernierTap = double ? 0 : maintenant
-  if (!double || reveille.value) return
-  reveille.value = true
-  voix.currentTime = 0
-  voix.play() // dans le geste utilisateur : autorisé par iOS
+  if (!double || etat.value === 'accueil') return
+  // Sommeil → réveil. Pendant une émotion : retour à la question.
+  // ponytail: retour provisoire pour tester les 4 émotions, en attendant les gestes + cohérence cardiaque.
+  etat.value = 'accueil'
+  dire('bonjour')
+}
+
+function choisir(e: Emotion) {
+  etat.value = e
+  dire(e)
 }
 </script>
 
 <template>
-  <main :class="{ reveille }" @click="tap">
-    <div class="bulbe">
-      <span v-if="!reveille">Tape deux fois</span>
+  <main :class="etat" @click="tap">
+    <div class="bulbe" :style="emotion && { '--lumiere': emotion.couleur }">
+      <span v-if="etat === 'sommeil'">Tape deux fois</span>
+      <span v-else-if="emotion" class="visage">{{ emotion.visage }}</span>
     </div>
-    <p v-if="reveille" class="parole">« Bonjour, quelle est ton émotion ? »</p>
+
+    <template v-if="etat === 'accueil'">
+      <p class="parole">« Bonjour, quelle est ton émotion ? »</p>
+      <div class="emotions">
+        <button
+          v-for="(e, cle) in EMOTIONS" :key="cle" type="button"
+          :style="{ background: e.couleur }" @click.stop="choisir(cle)"
+        >
+          <span class="visage" aria-hidden="true">{{ e.visage }}</span>
+          {{ e.nom }}
+        </button>
+      </div>
+    </template>
+
+    <p v-else-if="emotion" class="parole">« {{ emotion.parole }} »</p>
   </main>
 </template>
 
@@ -33,15 +69,25 @@ function tap() {
 html, body, #app { margin: 0; height: 100%; background: #1a1630; }
 main {
   height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 2rem; font-family: system-ui, sans-serif; color: #fff; user-select: none; -webkit-user-select: none;
+  gap: 1.5rem; font-family: system-ui, sans-serif; color: #fff; user-select: none; -webkit-user-select: none;
   touch-action: none;
 }
 .bulbe {
+  --lumiere: #a78bfa;
   width: 55vmin; height: 55vmin; border-radius: 50%; background: #3b3366;
   display: flex; align-items: center; justify-content: center; text-align: center;
   font-size: 1.3rem; color: #ffffff99;
-  transition: background 1s, box-shadow 1s;
+  transition: background 1s, box-shadow 1s, width .5s, height .5s;
 }
-.reveille .bulbe { background: #a78bfa; box-shadow: 0 0 25vmin #a78bfa; }
-.parole { font-size: 1.6rem; text-align: center; padding: 0 1.5rem; }
+main:not(.sommeil) .bulbe { background: var(--lumiere); box-shadow: 0 0 25vmin var(--lumiere); }
+.accueil .bulbe { width: 30vmin; height: 30vmin; }
+.bulbe .visage { font-size: 25vmin; }
+.parole { font-size: 1.5rem; text-align: center; padding: 0 1.5rem; margin: 0; }
+.emotions { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: min(90vw, 26rem); }
+.emotions button {
+  display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: 1rem .5rem;
+  border: none; border-radius: 1.5rem; color: #1a1630; font: 600 1.2rem system-ui, sans-serif;
+}
+.emotions button:active { transform: scale(.95); }
+.emotions .visage { font-size: 3rem; }
 </style>
