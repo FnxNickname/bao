@@ -1,26 +1,31 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { ref } from 'vue'
+
+// ponytail: les deux tapes sur la coque sont simulées par un double tap à l'écran,
+// à remplacer par la détection accéléromètre une fois le spike validé sur l'iPhone.
+const DELAI_DOUBLE_TAP = 400 // ms
 
 const reveille = ref(false)
 const voix = new Audio('/voix/bonjour.mp3')
+let dernierTap = 0
 
-async function reveiller() {
-  if (reveille.value) return
+function tap() {
+  const maintenant = Date.now()
+  const double = maintenant - dernierTap < DELAI_DOUBLE_TAP
+  dernierTap = double ? 0 : maintenant
+  if (!double || reveille.value) return
   reveille.value = true
   voix.currentTime = 0
-  await voix.play()
+  voix.play() // dans le geste utilisateur : autorisé par iOS
 }
-
-// À l'arrivée : on tente de parler directement. Les navigateurs (iOS toujours)
-// bloquent le son sans geste de l'utilisateur → BAO attend alors un appui.
-onMounted(() => reveiller().catch(() => (reveille.value = false)))
 </script>
 
 <template>
-  <main :class="{ reveille }" @click="reveiller">
-    <div class="bulbe" />
+  <main :class="{ reveille }" @click="tap">
+    <div class="bulbe">
+      <span v-if="!reveille">Tape deux fois</span>
+    </div>
     <p v-if="reveille" class="parole">« Bonjour, quelle est ton émotion ? »</p>
-    <p v-else class="indice">Touche-moi pour me réveiller</p>
   </main>
 </template>
 
@@ -33,9 +38,10 @@ main {
 }
 .bulbe {
   width: 55vmin; height: 55vmin; border-radius: 50%; background: #3b3366;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  font-size: 1.3rem; color: #ffffff99;
   transition: background 1s, box-shadow 1s;
 }
 .reveille .bulbe { background: #a78bfa; box-shadow: 0 0 25vmin #a78bfa; }
 .parole { font-size: 1.6rem; text-align: center; padding: 0 1.5rem; }
-.indice { opacity: .5; }
 </style>

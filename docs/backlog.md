@@ -7,8 +7,9 @@ Chaque tâche est vérifiée par Pierre avant commit + push sur `main` (= mise e
 | 0 | Analyse + documentation | ✅ |
 | 1 | Squelette Vite + Vue 3 + TS + PrimeVue + PWA (manifest, icônes, SW) | ✅ |
 | 1b | US : BAO dit « Bonjour, quelle est ton émotion ? » à l'arrivée (voix naturelle) | ✅ |
-| 2 | Déploiement : Caddy, HTTPS, GitHub Actions → prod à chaque push | ✅ en revue |
-| 2b | Spike : page de test détection des deux tapes sur la coque (accéléromètre) | à faire |
+| 2 | Déploiement : Caddy, HTTPS, GitHub Actions → prod à chaque push | ✅ |
+| 2a | Réveil par deux tapes, simulé par un double tap écran (« Tape deux fois » dans la bulle) → voix | ✅ en revue |
+| 2b | Spike : détection des deux tapes sur la coque (accéléromètre) | à faire |
 | 3 | Scène BAO : lumière plein écran, texte, voix (`speechSynthesis`), wake lock | à faire |
 | 4 | Machine à états du parcours : sommeil → accueil → choix émotion | à faire |
 | 5 | Détection des gestes : appui maintenu, secousse, bercement + permission capteurs | à faire |
