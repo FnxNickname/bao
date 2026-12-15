@@ -1,7 +1,7 @@
 # Déploiement
 
 - URL : **https://bao.pierre.lebeuz.fr**
-- Serveur : VPS-LL (`ubuntu@193.70.3.116`, alias SSH `VPS-LL`)
+- Serveur : VPS-LL (`193.70.3.116`, Ubuntu 24.04, alias SSH `VPS-LL`)
 - Repo : `github.com/PieroLB/bao`, branche `main`
 
 ## Principe : chaque push sur `main` part en prod
@@ -9,43 +9,30 @@
 GitHub Actions (`.github/workflows/deploy.yml`) à chaque push sur `main` :
 
 1. `npm ci` → `npm run build` (type-check + build Vite)
-2. `rsync` du dossier `dist/` vers `/var/www/bao` sur le VPS via SSH
+2. `rsync --delete` du dossier `dist/` vers `/srv/bao/www` (utilisateur `deploy`)
 
-Si le build échoue, rien n'est déployé.
+Si le build échoue, rien n'est déployé. Suivi : onglet *Actions* du repo ou `gh run watch`.
 
-## Mise en place (une seule fois)
+## Serveur (déjà en place)
 
-1. **DNS** : enregistrement `A` `bao.pierre.lebeuz.fr` → `193.70.3.116`
-2. **VPS** : nginx + certbot
-   ```
-   sudo mkdir -p /var/www/bao && sudo chown ubuntu:ubuntu /var/www/bao
-   # /etc/nginx/sites-available/bao  (voir ci-dessous), puis :
-   sudo ln -s /etc/nginx/sites-available/bao /etc/nginx/sites-enabled/
-   sudo nginx -t && sudo systemctl reload nginx
-   sudo certbot --nginx -d bao.pierre.lebeuz.fr
-   ```
-3. **Clé de déploiement** : paire SSH dédiée (pas la clé perso), clé publique dans
-   `~/.ssh/authorized_keys` du VPS, clé privée dans le secret GitHub `DEPLOY_SSH_KEY`.
-   Empreinte du serveur dans le secret `DEPLOY_KNOWN_HOSTS` (`ssh-keyscan 193.70.3.116`).
-4. **Licence PrimeVue** : secret GitHub `VITE_PRIMEVUE_LICENSE`, passé en variable d'env au
-   `npm run build`. En local : `.env.local` (copie de `.env.example`, non versionné).
-   ⚠️ La clé est injectée dans le JS livré au navigateur : elle reste lisible par qui inspecte l'app.
+- **Caddy** sert tous les sites du VPS, HTTPS automatique (Let's Encrypt).
+  `/etc/caddy/Caddyfile` importe `/etc/caddy/sites/*.caddy`.
+- Site BAO : `/etc/caddy/sites/bao.caddy` → fichiers statiques de `/srv/bao/www`
+  (propriétaire `deploy`). `sw.js` et `index.html` en `no-cache`, `/assets/*` en cache long.
+- Après modification : `sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy`.
 
-## Config nginx
+## Secrets GitHub
 
-```nginx
-server {
-    server_name bao.pierre.lebeuz.fr;
-    root /var/www/bao;
-    index index.html;
+| Secret | Rôle |
+|---|---|
+| `DEPLOY_SSH_KEY` | clé privée dédiée (`github-actions-bao`), sa clé publique est dans `~deploy/.ssh/authorized_keys` |
+| `DEPLOY_KNOWN_HOSTS` | empreinte du serveur (`ssh-keyscan -t ed25519 193.70.3.116`) |
+| `VITE_PRIMEVUE_LICENSE` | licence PrimeVue, injectée au build. En local : `.env.local` (copie de `.env.example`) |
 
-    # le service worker et index.html ne doivent jamais être mis en cache
-    location = /sw.js       { add_header Cache-Control "no-cache"; }
-    location = /index.html  { add_header Cache-Control "no-cache"; }
-    location /assets/       { add_header Cache-Control "public, max-age=31536000, immutable"; }
-    location /              { try_files $uri $uri/ /index.html; }
-}
-```
+⚠️ La licence PrimeVue est injectée dans le JS livré au navigateur : lisible par qui inspecte l'app.
+
+Révoquer la clé de déploiement : supprimer la ligne `github-actions-bao` de
+`/home/deploy/.ssh/authorized_keys`.
 
 ## Mise à jour sur l'iPhone
 
