@@ -39,6 +39,17 @@ sommeil ──appui──▶ accueil ──choix──▶ geste(émotion) ──
 
 Joie : `geste(joie)` = BAO dit « Super ! » puis enchaîne directement.
 
+## Voix
+
+Les phrases de BAO sont fixes : elles sont **pré-enregistrées en MP3** (`public/voix/`) avec une
+voix neuronale naturelle, puis mises en cache par le service worker (fonctionne hors-ligne,
+même rendu sur tous les appareils). Pour (re)générer une phrase :
+
+```
+pip install edge-tts
+edge-tts --voice fr-FR-DeniseNeural --rate=-10% --text "Bonjour, quelle est ton émotion ?" --write-media public/voix/bonjour.mp3
+```
+
 ## Contraintes iOS
 
 - HTTPS obligatoire (capteurs, service worker).

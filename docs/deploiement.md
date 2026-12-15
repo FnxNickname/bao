@@ -27,6 +27,9 @@ Si le build échoue, rien n'est déployé.
 3. **Clé de déploiement** : paire SSH dédiée (pas la clé perso), clé publique dans
    `~/.ssh/authorized_keys` du VPS, clé privée dans le secret GitHub `DEPLOY_SSH_KEY`.
    Empreinte du serveur dans le secret `DEPLOY_KNOWN_HOSTS` (`ssh-keyscan 193.70.3.116`).
+4. **Licence PrimeVue** : secret GitHub `VITE_PRIMEVUE_LICENSE`, passé en variable d'env au
+   `npm run build`. En local : `.env.local` (copie de `.env.example`, non versionné).
+   ⚠️ La clé est injectée dans le JS livré au navigateur : elle reste lisible par qui inspecte l'app.
 
 ## Config nginx
 

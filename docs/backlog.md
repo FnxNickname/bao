@@ -4,8 +4,9 @@ Chaque tâche est vérifiée par Pierre avant commit + push sur `main` (= mise e
 
 | # | Tâche | Statut |
 |---|---|---|
-| 0 | Analyse + documentation | ✅ en revue |
-| 1 | Squelette Vite + Vue 3 + TS + PrimeVue + PWA (manifest, icônes, SW) | à faire |
+| 0 | Analyse + documentation | ✅ |
+| 1 | Squelette Vite + Vue 3 + TS + PrimeVue + PWA (manifest, icônes, SW) | ✅ en revue |
+| 1b | US : BAO dit « Bonjour, quelle est ton émotion ? » à l'arrivée (voix naturelle) | ✅ en revue |
 | 2 | Déploiement : DNS, nginx, HTTPS, GitHub Actions → prod à chaque push | à faire |
 | 3 | Scène BAO : lumière plein écran, texte, voix (`speechSynthesis`), wake lock | à faire |
 | 4 | Machine à états du parcours : sommeil → accueil → choix émotion | à faire |
